@@ -165,6 +165,46 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
    <button class="key gold" onclick="calculate()">=</button>
   </div>
  </section>
+ 
+<section id="vault" class="section">
+  <div class="panel">
+    <h2 style="color:var(--gold)">🔐 MEEMA SECRET VAULT</h2>
+    <p style="color:#aaa">Your private photos and videos, protected.</p>
+
+    <div id="vaultSetup" style="display:none">
+      <h3>Create your secret PIN</h3>
+      <input id="vaultNewPin" type="password" inputmode="numeric" maxlength="4" placeholder="Create 4-digit PIN">
+      <input id="vaultConfirmPin" type="password" inputmode="numeric" maxlength="4" placeholder="Confirm 4-digit PIN">
+      <button class="action" onclick="createVault()">Create Vault</button>
+    </div>
+
+    <div id="vaultUnlock" style="display:none">
+      <h3>Unlock your vault</h3>
+      <input id="vaultPin" type="password" inputmode="numeric" maxlength="4" placeholder="Enter your 4-digit PIN">
+      <button class="action" onclick="unlockVault()">Unlock Vault</button>
+    </div>
+
+    <div id="vaultContent" style="display:none">
+      <h3>Your private files</h3>
+
+      <label style="display:block;margin:15px 0 5px">Add photos or videos</label>
+      <input id="vaultFileInput" type="file" accept="image/*,video/*" multiple>
+      <button class="action" onclick="importVaultFiles()">Import Selected Files</button>
+
+      <div id="vaultMessage" style="color:var(--gold);margin:15px 0"></div>
+      <div id="vaultFiles"></div>
+
+      <button class="action" style="margin-top:20px;background:#333;color:white" onclick="lockVault()">Lock Vault</button>
+    </div>
+  </div>
+
+  <div id="vaultPreview" class="panel" style="display:none">
+    <h3>Private File Preview</h3>
+    <div id="vaultPreviewContent"></div>
+    <button class="action" style="margin-top:12px" onclick="closeVaultPreview()">Close Preview</button>
+  </div>
+</section>
+
 
  <section id="tools" class="section">
   <h2>Smart Calculation Tools</h2>

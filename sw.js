@@ -1,5 +1,5 @@
 
-const CACHE = "meema-calc-v3";
+const CACHE = "meema-calc-v4";
 const FILES = [
   "./",
   "./index.html",

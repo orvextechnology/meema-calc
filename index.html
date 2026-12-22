@@ -1025,6 +1025,36 @@ async function installMeemaApp(){
  }
 }
 
+let meemaVaultIdleTimer;
+
+function resetMeemaVaultTimer(){
+  clearTimeout(meemaVaultIdleTimer);
+
+  const vault = document.getElementById("vaultContent");
+
+  if(!vault || vault.style.display === "none") return;
+
+  meemaVaultIdleTimer = setTimeout(()=>{
+    alert("Your Secret Vault has been locked for security.");
+    lockVault();
+  }, 60000);
+}
+
+// Lock when the app is moved to the background.
+document.addEventListener("visibilitychange",()=>{
+  const vault = document.getElementById("vaultContent");
+
+  if(document.hidden && vault && vault.style.display !== "none"){
+    clearTimeout(meemaVaultIdleTimer);
+    lockVault();
+  }
+});
+
+// Reset the inactivity timer when you interact.
+["click","touchstart","keydown","scroll"].forEach(event=>{
+  document.addEventListener(event,resetMeemaVaultTimer,{passive:true});
+});
+
 renderHistory();
 
 if("serviceWorker" in navigator){

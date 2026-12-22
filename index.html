@@ -1,0 +1,404 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#111111">
+<meta name="description" content="MEEMA CALC - Your all-in-one smart calculator.">
+<link rel="manifest" href="manifest.json">
+<title>MEEMA CALC</title>
+
+<style>
+:root {
+ --black:#111111;
+ --panel:#1b1b1b;
+ --gold:#d6ad55;
+ --white:#ffffff;
+ --muted:#999999;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--black);color:var(--white);
+ font-family:Arial,sans-serif;min-height:100vh;
+}
+header{
+ padding:20px;display:flex;justify-content:space-between;
+ align-items:center;border-bottom:1px solid #333;
+}
+.logo{font-size:23px;font-weight:900;letter-spacing:1px}
+.logo span{color:var(--gold)}
+header button{
+ background:none;border:1px solid var(--gold);color:var(--gold);
+ border-radius:20px;padding:9px 14px;
+}
+main{max-width:520px;margin:auto;padding:16px}
+.tabs{
+ display:flex;gap:8px;overflow-x:auto;padding-bottom:14px;
+}
+.tab{
+ flex-shrink:0;background:#222;color:#aaa;border:0;
+ border-radius:10px;padding:12px 15px;font-weight:bold;
+}
+.tab.active{background:var(--gold);color:#111}
+.screen{
+ background:var(--panel);border-radius:18px;padding:22px;
+ margin-bottom:15px;text-align:right;min-height:145px;
+ display:flex;flex-direction:column;justify-content:end;
+}
+#expression{color:var(--muted);font-size:19px;min-height:27px;overflow-wrap:anywhere}
+#result{font-size:39px;font-weight:bold;overflow-wrap:anywhere}
+.keypad{
+ display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+}
+.key{
+ height:65px;border:0;border-radius:15px;
+ background:#242424;color:white;font-size:22px;
+ font-weight:bold;
+}
+.key:active{transform:scale(.96)}
+.key.operator{color:var(--gold)}
+.key.gold{background:var(--gold);color:#111}
+.key.science{font-size:16px;background:#292929;color:var(--gold)}
+#scientificKeys{display:none;margin-bottom:12px}
+#scientificKeys.show{display:grid}
+.panel{
+ background:var(--panel);padding:18px;border-radius:17px;
+ margin-bottom:15px;
+}
+.panel h3{margin-top:0;color:var(--gold)}
+input,select{
+ width:100%;padding:14px;border-radius:10px;
+ border:1px solid #444;background:#111;color:white;
+ margin:8px 0 14px;font-size:16px;
+}
+.action{
+ width:100%;padding:14px;background:var(--gold);
+ color:#111;border:0;border-radius:10px;
+ font-weight:bold;font-size:16px;
+}
+.output{
+ padding:15px;background:#111;border-radius:10px;
+ color:var(--gold);margin-top:12px;font-size:19px;
+ overflow-wrap:anywhere;
+}
+.toolgrid{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:10px;
+}
+.tool{
+ background:#252525;border:1px solid #444;
+ border-radius:12px;padding:18px 10px;
+ color:white;text-align:center;font-weight:bold;
+}
+.tool span{display:block;color:var(--gold);font-size:23px;margin-bottom:9px}
+.section{display:none}
+.section.active{display:block}
+.history-item{
+ display:flex;justify-content:space-between;
+ border-bottom:1px solid #333;padding:12px 0;
+ gap:10px;
+}
+.history-item strong{color:var(--gold)}
+footer{text-align:center;color:#777;padding:25px;font-size:12px}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="logo">MEEMA <span>CALC</span></div>
+ <button onclick="toggleTheme()">☼ Theme</button>
+</header>
+
+<main>
+ <div class="tabs">
+  <button class="tab active" onclick="showTab('calculator',this)">Calculator</button>
+  <button class="tab" onclick="showTab('tools',this)">Tools</button>
+  <button class="tab" onclick="showTab('history',this)">History</button>
+ </div>
+
+ <section id="calculator" class="section active">
+  <div class="screen">
+   <div id="expression"></div>
+   <div id="result">0</div>
+  </div>
+
+  <div class="keypad" id="scientificKeys">
+   <button class="key science" onclick="scientific('sin')">sin</button>
+   <button class="key science" onclick="scientific('cos')">cos</button>
+   <button class="key science" onclick="scientific('tan')">tan</button>
+   <button class="key science" onclick="scientific('sqrt')">√</button>
+   <button class="key science" onclick="scientific('log')">log</button>
+   <button class="key science" onclick="scientific('ln')">ln</button>
+   <button class="key science" onclick="add('^')">xʸ</button>
+   <button class="key science" onclick="add('π')">π</button>
+  </div>
+
+  <div class="keypad">
+   <button class="key operator" onclick="toggleScientific()">SCI</button>
+   <button class="key operator" onclick="clearCalc()">AC</button>
+   <button class="key operator" onclick="backspace()">⌫</button>
+   <button class="key operator" onclick="add('/')">÷</button>
+
+   <button class="key" onclick="add('7')">7</button>
+   <button class="key" onclick="add('8')">8</button>
+   <button class="key" onclick="add('9')">9</button>
+   <button class="key operator" onclick="add('*')">×</button>
+
+   <button class="key" onclick="add('4')">4</button>
+   <button class="key" onclick="add('5')">5</button>
+   <button class="key" onclick="add('6')">6</button>
+   <button class="key operator" onclick="add('-')">−</button>
+
+   <button class="key" onclick="add('1')">1</button>
+   <button class="key" onclick="add('2')">2</button>
+   <button class="key" onclick="add('3')">3</button>
+   <button class="key operator" onclick="add('+')">+</button>
+
+   <button class="key operator" onclick="add('%')">%</button>
+   <button class="key" onclick="add('0')">0</button>
+   <button class="key" onclick="add('.')">.</button>
+   <button class="key gold" onclick="calculate()">=</button>
+  </div>
+ </section>
+
+ <section id="tools" class="section">
+  <h2>Smart Calculation Tools</h2>
+  <div class="toolgrid">
+   <button class="tool" onclick="openTool('percentage')"><span>%</span>Percentage</button>
+   <button class="tool" onclick="openTool('discount')"><span>🏷</span>Discount</button>
+   <button class="tool" onclick="openTool('profit')"><span>₦</span>Profit & Loss</button>
+   <button class="tool" onclick="openTool('loan')"><span>🏦</span>Loan Calculator</button>
+   <button class="tool" onclick="openTool('bmi')"><span>⚖</span>BMI Calculator</button>
+   <button class="tool" onclick="openTool('converter')"><span>⇄</span>Unit Converter</button>
+   <button class="tool" onclick="openTool('currency')"><span>💱</span>Currency</button>
+  </div>
+  <div class="panel" id="toolPanel" style="margin-top:18px">
+   <h3>Choose a calculation tool</h3>
+   <p style="color:#aaa">Select any tool above to get started.</p>
+  </div>
+ </section>
+
+ <section id="history" class="section">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+   <h2>Calculation History</h2>
+   <button class="tab" onclick="clearHistory()">Clear</button>
+  </div>
+  <div id="historyList"></div>
+ </section>
+</main>
+
+<footer>MEEMA CALC © 2026<br>Calculate Everything. Simply.</footer>
+
+<script>
+let expression = "";
+let history = JSON.parse(localStorage.getItem("meemaHistory") || "[]");
+
+function add(value){
+ expression += value;
+ update();
+}
+function update(){
+ document.getElementById("expression").textContent=expression;
+}
+function clearCalc(){
+ expression="";
+ document.getElementById("result").textContent="0";
+ update();
+}
+function backspace(){
+ expression=expression.slice(0,-1);
+ update();
+}
+function calculate(){
+ try{
+  let safe=expression
+   .replace(/×/g,"*")
+   .replace(/÷/g,"/")
+   .replace(/π/g,"Math.PI")
+   .replace(/\^/g,"**")
+   .replace(/(\d+(?:\.\d+)?)%/g,"($1/100)");
+
+  if(!safe || !/^[0-9+\-*/().\s*MathPI]+$/.test(safe)) throw Error();
+
+  let answer=Function('"use strict";return ('+safe+')')();
+  if(!Number.isFinite(answer)) throw Error();
+
+  let formatted=Number(answer.toPrecision(12)).toString();
+  document.getElementById("result").textContent=formatted;
+  history.unshift({expression,answer:formatted});
+  history=history.slice(0,100);
+  localStorage.setItem("meemaHistory",JSON.stringify(history));
+  renderHistory();
+  expression=formatted;
+  update();
+ }catch(e){
+  document.getElementById("result").textContent="Error";
+ }
+}
+function scientific(type){
+ let x=Number(expression);
+ if(!expression || !Number.isFinite(x))return;
+ let value;
+ if(type==="sin")value=Math.sin(x*Math.PI/180);
+ if(type==="cos")value=Math.cos(x*Math.PI/180);
+ if(type==="tan")value=Math.tan(x*Math.PI/180);
+ if(type==="sqrt")value=Math.sqrt(x);
+ if(type==="log")value=Math.log10(x);
+ if(type==="ln")value=Math.log(x);
+ if(!Number.isFinite(value)){
+  document.getElementById("result").textContent="Error";
+  return;
+ }
+ expression=String(Number(value.toPrecision(12)));
+ document.getElementById("result").textContent=expression;
+ update();
+}
+function toggleScientific(){
+ document.getElementById("scientificKeys").classList.toggle("show");
+}
+function showTab(id,button){
+ document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+ button.classList.add("active");
+}
+function renderHistory(){
+ document.getElementById("historyList").innerHTML=history.map(item=>
+ `<div class="history-item"><span>${escapeHTML(item.expression)} =</span><strong>${escapeHTML(item.answer)}</strong></div>`
+ ).join("") || "<p style='color:#999'>No calculations yet.</p>";
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function clearHistory(){
+ history=[];
+ localStorage.removeItem("meemaHistory");
+ renderHistory();
+}
+function toggleTheme(){
+ document.body.classList.toggle("light");
+ if(document.body.classList.contains("light")){
+  document.body.style.background="#f4f4f4";
+  document.body.style.color="#111";
+ }else{
+  document.body.style.background="#111";
+  document.body.style.color="#fff";
+ }
+}
+
+function openTool(type){
+ const p=document.getElementById("toolPanel");
+ let html="";
+ if(type==="percentage")html=`
+ <h3>Percentage Calculator</h3>
+ <label>What percentage?</label><input id="a" type="number" placeholder="e.g. 20">
+ <label>Of what number?</label><input id="b" type="number" placeholder="e.g. 5000">
+ <button class="action" onclick="percent()">Calculate</button>`;
+ if(type==="discount")html=`
+ <h3>Discount Calculator</h3>
+ <label>Original price (₦)</label><input id="a" type="number">
+ <label>Discount (%)</label><input id="b" type="number">
+ <button class="action" onclick="discount()">Calculate</button>`;
+ if(type==="profit")html=`
+ <h3>Profit & Loss</h3>
+ <label>Cost price (₦)</label><input id="a" type="number">
+ <label>Selling price (₦)</label><input id="b" type="number">
+ <button class="action" onclick="profit()">Calculate</button>`;
+ if(type==="loan")html=`
+ <h3>Loan Calculator</h3>
+ <label>Loan amount (₦)</label><input id="a" type="number">
+ <label>Annual interest rate (%)</label><input id="b" type="number">
+ <label>Duration (months)</label><input id="c" type="number">
+ <button class="action" onclick="loan()">Calculate</button>`;
+ if(type==="bmi")html=`
+ <h3>BMI Calculator</h3>
+ <label>Weight (kg)</label><input id="a" type="number">
+ <label>Height (cm)</label><input id="b" type="number">
+ <button class="action" onclick="bmi()">Calculate</button>`;
+ if(type==="converter")html=`
+ <h3>Unit Converter</h3>
+ <label>Conversion type</label>
+ <select id="unit">
+ <option value="km">Kilometres to Miles</option>
+ <option value="mi">Miles to Kilometres</option>
+ <option value="kg">Kilograms to Pounds</option>
+ <option value="lb">Pounds to Kilograms</option>
+ <option value="cm">Centimetres to Inches</option>
+ <option value="in">Inches to Centimetres</option>
+ <option value="c">Celsius to Fahrenheit</option>
+ <option value="f">Fahrenheit to Celsius</option>
+ </select>
+ <label>Value</label><input id="a" type="number">
+ <button class="action" onclick="convert()">Convert</button>`;
+ if(type==="currency")html=`
+ <h3>Currency Converter</h3>
+ <p style="color:#aaa">Enter an exchange rate from a trusted, current source. This tool does not fetch live exchange rates.</p>
+ <label>Amount</label><input id="a" type="number">
+ <label>Rate (target currency per 1 unit)</label><input id="b" type="number">
+ <button class="action" onclick="currency()">Convert</button>`;
+ p.innerHTML=html;
+}
+function output(text){
+ document.getElementById("toolResult")?.remove();
+ let d=document.createElement("div");
+ d.id="toolResult";d.className="output";d.textContent=text;
+ document.getElementById("toolPanel").appendChild(d);
+}
+function n(id){return Number(document.getElementById(id).value)}
+function percent(){
+ let a=n("a"),b=n("b");
+ output(Number.isFinite(a*b/100)?`${a}% of ${b} = ${(a*b/100).toLocaleString()}`:"Enter valid numbers");
+}
+function discount(){
+ let a=n("a"),b=n("b");
+ if(a<0||b<0||b>100)return output("Enter a valid price and discount.");
+ output(`You save ₦${(a*b/100).toLocaleString()} | Final price: ₦${(a-a*b/100).toLocaleString()}`);
+}
+function profit(){
+ let a=n("a"),b=n("b");
+ if(a<0||b<0)return output("Enter valid prices.");
+ let diff=b-a;
+ output(`${diff>=0?"Profit":"Loss"}: ₦${Math.abs(diff).toLocaleString()} | ${a?((diff/a)*100).toFixed(2):"—"}%`);
+}
+function loan(){
+ let p=n("a"),r=n("b")/1200,m=n("c");
+ if(p<=0||m<=0||r<0)return output("Enter valid loan details.");
+ let payment=r===0?p/m:p*r/(1-Math.pow(1+r,-m));
+ output(`Monthly payment: ₦${payment.toLocaleString("en-NG",{maximumFractionDigits:2})} | Total: ₦${(payment*m).toLocaleString("en-NG",{maximumFractionDigits:2})}`);
+}
+function bmi(){
+ let w=n("a"),h=n("b")/100;
+ if(w<=0||h<=0)return output("Enter valid measurements.");
+ let v=w/(h*h);
+ output(`BMI: ${v.toFixed(1)} — ${v<18.5?"Underweight":v<25?"Normal range":v<30?"Overweight":"Obesity range"}`);
+}
+function convert(){
+ let x=n("a"),u=document.getElementById("unit").value;
+ let formulas={
+ km:[x=>x*.621371,"miles"],mi:[x=>x*1.60934,"kilometres"],
+ kg:[x=>x*2.20462,"pounds"],lb:[x=>x*.453592,"kilograms"],
+ cm:[x=>x/2.54,"inches"],in:[x=>x*2.54,"centimetres"],
+ c:[x=>x*9/5+32,"°F"],f:[x=>(x-32)*5/9,"°C"]
+ };
+ let [fn,label]=formulas[u];
+ output(`${fn(x).toLocaleString(undefined,{maximumFractionDigits:6})} ${label}`);
+}
+function currency(){
+ let a=n("a"),b=n("b");
+ if(a<0||b<=0)return output("Enter a valid amount and exchange rate.");
+ output(`Converted amount: ${(a*b).toLocaleString(undefined,{maximumFractionDigits:2})}`);
+}
+document.addEventListener("keydown",e=>{
+ if(/^[0-9.+\-*/()]$/.test(e.key))add(e.key);
+ else if(e.key==="Enter")calculate();
+ else if(e.key==="Backspace")backspace();
+ else if(e.key==="Escape")clearCalc();
+});
+renderHistory();
+
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+}
+</script>
+</body>
+</html>

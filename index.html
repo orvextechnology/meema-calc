@@ -105,6 +105,91 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
   height: 75px;
   object-fit: contain;
   }
+ 
+/* MEEMA SECRET VAULT GALLERY */
+.vault-gallery-heading{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin:20px 0 14px;
+}
+.vault-gallery{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.vault-card{
+ background:#111;
+ border:1px solid #333;
+ border-radius:13px;
+ overflow:hidden;
+ min-width:0;
+}
+.vault-thumb{
+ width:100%;
+ aspect-ratio:1/1;
+ position:relative;
+ background:#252525;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ overflow:hidden;
+ cursor:pointer;
+}
+.vault-thumb img,
+.vault-thumb video{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+}
+.vault-video-icon{
+ position:absolute;
+ background:#000a;
+ color:white;
+ border-radius:50%;
+ width:43px;
+ height:43px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-size:20px;
+ pointer-events:none;
+}
+.vault-file-name{
+ padding:9px 9px 3px;
+ font-size:12px;
+ color:white;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+.vault-file-size{
+ padding:0 9px 9px;
+ color:#999;
+ font-size:11px;
+}
+.vault-card-actions{
+ display:flex;
+ gap:6px;
+ padding:0 8px 9px;
+}
+.vault-card-actions button{
+ flex:1;
+ border:0;
+ border-radius:7px;
+ padding:9px 3px;
+ font-size:12px;
+ font-weight:bold;
+}
+.vault-view{
+ background:var(--gold);
+ color:#111;
+}
+.vault-delete{
+ background:#842525;
+ color:white;
+}
+
 </style>
 </head>
 
@@ -446,7 +531,7 @@ function currency(){
 }
  
 let vaultPreviewURL = null;
-
+let vaultGalleryURLs = [];
 async function openVaultScreen(){
  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
@@ -542,29 +627,115 @@ async function importVaultFiles(){
  }
 }
 
+
 async function renderVaultFiles(){
  const container=document.getElementById("vaultFiles");
+
+ vaultGalleryURLs.forEach(url=>URL.revokeObjectURL(url));
+ vaultGalleryURLs=[];
+
+ container.innerHTML="<p style='color:#aaa'>Loading your private gallery...</p>";
 
  try{
   const files=await MeemaVault.getFiles();
 
+  container.innerHTML="";
+
   if(!files.length){
-   container.innerHTML="<p style='color:#aaa'>Your private vault is empty.</p>";
+   container.innerHTML="<p style='color:#aaa;text-align:center;padding:30px'>Your gallery is empty.<br><br>Import photos or videos to get started.</p>";
    return;
   }
 
-  container.innerHTML=files.map(file=>`
-   <div style="background:#111;padding:13px;border-radius:12px;margin-top:12px;overflow-wrap:anywhere">
-    <strong style="color:var(--gold)">${escapeHTML(file.name)}</strong>
-    <p style="color:#aaa;font-size:12px">${file.type.startsWith("video/")?"Video":"Photo"} · ${(file.size/1024/1024).toFixed(2)} MB</p>
-    <button class="action" onclick="previewVaultFile('${file.id}')">View</button>
-    <button class="action" style="margin-top:7px;background:#8b2525;color:white" onclick="removeVaultFile('${file.id}')">Delete</button>
-   </div>
-  `).join("");
+  const heading=document.createElement("div");
+  heading.className="vault-gallery-heading";
+
+  const title=document.createElement("strong");
+  title.style.color="var(--gold)";
+  title.textContent="My Gallery";
+
+  const count=document.createElement("span");
+  count.style.color="#aaa";
+  count.style.fontSize="13px";
+  count.textContent=files.length+" items";
+
+  heading.append(title,count);
+  container.appendChild(heading);
+
+  const gallery=document.createElement("div");
+  gallery.className="vault-gallery";
+  container.appendChild(gallery);
+
+  for(const file of files){
+   const card=document.createElement("div");
+   card.className="vault-card";
+
+   const thumb=document.createElement("div");
+   thumb.className="vault-thumb";
+   thumb.textContent="Loading...";
+
+   const name=document.createElement("div");
+   name.className="vault-file-name";
+   name.textContent=file.name;
+
+   const size=document.createElement("div");
+   size.className="vault-file-size";
+   size.textContent=(file.size/1024/1024).toFixed(2)+" MB";
+
+   const actions=document.createElement("div");
+   actions.className="vault-card-actions";
+
+   const view=document.createElement("button");
+   view.className="vault-view";
+   view.textContent="View";
+   view.addEventListener("click",()=>previewVaultFile(file.id));
+
+   const remove=document.createElement("button");
+   remove.className="vault-delete";
+   remove.textContent="Delete";
+   remove.addEventListener("click",()=>removeVaultFile(file.id));
+
+   actions.append(view,remove);
+   card.append(thumb,name,size,actions);
+   gallery.appendChild(card);
+
+   try{
+    const blob=await MeemaVault.openFile(file.id);
+    const url=URL.createObjectURL(blob);
+    vaultGalleryURLs.push(url);
+    thumb.innerHTML="";
+
+    if(file.type.startsWith("video/")){
+     const video=document.createElement("video");
+     video.src=url;
+     video.muted=true;
+     video.playsInline=true;
+     video.preload="metadata";
+     thumb.appendChild(video);
+
+     const play=document.createElement("span");
+     play.className="vault-video-icon";
+     play.textContent="▶";
+     thumb.appendChild(play);
+    }else{
+     const img=document.createElement("img");
+     img.src=url;
+     img.alt="Private photo";
+     img.loading="lazy";
+     thumb.appendChild(img);
+    }
+
+    thumb.addEventListener("click",()=>previewVaultFile(file.id));
+   }catch(error){
+    thumb.textContent="Preview unavailable";
+   }
+  }
+
  }catch(error){
-  container.textContent=error.message;
+  container.textContent="Could not load gallery: "+error.message;
  }
 }
+
+
 
 async function previewVaultFile(id){
  try{

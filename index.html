@@ -255,14 +255,33 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
  font-weight:bold;
 }
 
+#installBtn{
+ background:var(--gold);
+ color:#111;
+ border:0;
+ border-radius:20px;
+ padding:10px 12px;
+ font-size:11px;
+ font-weight:bold;
+ white-space:nowrap;
+}
+#installBtn:disabled{
+ opacity:.7;
+}
+
 </style>
 </head>
 
 <body>
+
 <header>
  <img src="file_000000004e54821096d24398f8727619.png" alt="MEEMA CALC" class="site-logo">
- <button onclick="toggleTheme()">☼ Theme</button>
+ <div style="display:flex;gap:7px;align-items:center">
+  <button id="installBtn" onclick="installMeemaApp()">⬇ INSTALL APP</button>
+  <button onclick="toggleTheme()">☼ Theme</button>
+ </div>
 </header>
+
 
 <main>
  <div class="tabs">
@@ -963,6 +982,49 @@ document.addEventListener("keydown",e=>{
  else if(e.key==="Backspace")backspace();
  else if(e.key==="Escape")clearCalc();
 });
+ 
+let meemaInstallPrompt = null;
+
+const meemaInstallButton = document.getElementById("installBtn");
+
+window.addEventListener("beforeinstallprompt", event => {
+ event.preventDefault();
+ meemaInstallPrompt = event;
+ meemaInstallButton.style.display = "inline-block";
+});
+
+window.addEventListener("appinstalled", () => {
+ meemaInstallPrompt = null;
+ meemaInstallButton.textContent = "✓ INSTALLED";
+ meemaInstallButton.disabled = true;
+});
+
+async function installMeemaApp(){
+ if(meemaInstallPrompt){
+  meemaInstallPrompt.prompt();
+
+  const choice = await meemaInstallPrompt.userChoice;
+
+  if(choice.outcome === "accepted"){
+   meemaInstallButton.textContent = "✓ INSTALLED";
+   meemaInstallButton.disabled = true;
+  }
+
+  meemaInstallPrompt = null;
+  return;
+ }
+
+ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+ if(isIOS){
+  alert("To install MEEMA CALC on your iPhone:\n\n1. Open this website in Safari.\n2. Tap the Share button.\n3. Select Add to Home Screen.\n4. Tap Add.");
+ }else if(window.matchMedia("(display-mode: standalone)").matches){
+  alert("MEEMA CALC is already installed!");
+ }else{
+  alert("To install MEEMA CALC:\n\nOpen your browser menu (⋮) and select Install app or Add to Home screen.");
+ }
+}
+
 renderHistory();
 
 if("serviceWorker" in navigator){

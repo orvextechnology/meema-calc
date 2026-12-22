@@ -190,6 +190,71 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
  color:white;
 }
 
+/* FULL-SCREEN PRIVATE GALLERY VIEWER */
+#vaultPreview{
+ position:fixed!important;
+ inset:0;
+ z-index:99999;
+ width:100%;
+ height:100dvh;
+ max-height:100dvh;
+ margin:0!important;
+ padding:15px!important;
+ border-radius:0!important;
+ background:#050505!important;
+ overflow:auto;
+}
+#vaultPreviewContent{
+ width:100%;
+ height:calc(100dvh - 110px);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ position:relative;
+}
+#vaultPreviewContent img,
+#vaultPreviewContent video{
+ width:100%;
+ height:100%;
+ max-height:100%;
+ object-fit:contain;
+}
+.viewer-toolbar{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ padding:12px 0;
+}
+.viewer-toolbar strong{
+ color:var(--gold);
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+.viewer-button{
+ background:#222;
+ color:white;
+ border:1px solid #555;
+ border-radius:10px;
+ padding:11px 16px;
+}
+.viewer-navigation{
+ display:flex;
+ justify-content:space-between;
+ gap:12px;
+ margin-top:12px;
+}
+.viewer-navigation button{
+ flex:1;
+ background:var(--gold);
+ color:#111;
+ border:0;
+ border-radius:10px;
+ padding:14px;
+ font-weight:bold;
+}
+
 </style>
 </head>
 
@@ -283,7 +348,22 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
     </div>
   </div>
 
-  <div id="vaultPreview" class="panel" style="display:none">
+  
+<div id="vaultPreview" style="display:none">
+ <div class="viewer-toolbar">
+  <button class="viewer-button" onclick="closeVaultPreview()">✕ Close</button>
+  <strong id="viewerFileName">Private Gallery</strong>
+  <span id="viewerCounter" style="color:#aaa"></span>
+ </div>
+
+ <div id="vaultPreviewContent"></div>
+
+ <div class="viewer-navigation">
+  <button id="viewerPrevious" onclick="previousVaultFile()">← Previous</button>
+  <button id="viewerNext" onclick="nextVaultFile()">Next →</button>
+ </div>
+</div>
+
     <h3>Private File Preview</h3>
     <div id="vaultPreviewContent"></div>
     <button class="action" style="margin-top:12px" onclick="closeVaultPreview()">Close Preview</button>
@@ -737,39 +817,116 @@ async function renderVaultFiles(){
 
 
 
+let vaultViewerFiles = [];
+let vaultViewerIndex = 0;
+
 async function previewVaultFile(id){
  try{
-  const blob=await MeemaVault.openFile(id);
+  vaultViewerFiles=await MeemaVault.getFiles();
+  vaultViewerIndex=vaultViewerFiles.findIndex(f=>f.id===id);
 
-  if(vaultPreviewURL) URL.revokeObjectURL(vaultPreviewURL);
-  vaultPreviewURL=URL.createObjectURL(blob);
+  if(vaultViewerIndex<0)throw Error("File not found.");
 
-  const container=document.getElementById("vaultPreviewContent");
-
-  if(blob.type.startsWith("video/")){
-   container.innerHTML="<video controls playsinline style='width:100%;max-height:400px'></video>";
-  }else{
-   container.innerHTML="<img alt='Private photo' style='width:100%;max-height:400px;object-fit:contain'>";
-  }
-
-  const media=container.querySelector("video,img");
-  media.src=vaultPreviewURL;
-
-  document.getElementById("vaultPreview").style.display="block";
+  await showVaultViewer();
  }catch(error){
   alert("Could not open file: "+error.message);
  }
 }
 
+async function showVaultViewer(){
+ const file=vaultViewerFiles[vaultViewerIndex];
+ if(!file)return;
+
+ const container=document.getElementById("vaultPreviewContent");
+
+ if(vaultPreviewURL){
+  URL.revokeObjectURL(vaultPreviewURL);
+  vaultPreviewURL=null;
+ }
+
+ const blob=await MeemaVault.openFile(file.id);
+ vaultPreviewURL=URL.createObjectURL(blob);
+
+ container.innerHTML="";
+
+ let media;
+
+ if(file.type.startsWith("video/")){
+  media=document.createElement("video");
+  media.controls=true;
+  media.playsInline=true;
+  media.autoplay=true;
+ }else{
+  media=document.createElement("img");
+  media.alt=file.name;
+ }
+
+ media.src=vaultPreviewURL;
+ container.appendChild(media);
+
+ const preview=document.getElementById("vaultPreview");
+ preview.style.display="block";
+
+ const title=document.getElementById("viewerFileName");
+ if(title)title.textContent=file.name;
+
+ const counter=document.getElementById("viewerCounter");
+ if(counter)counter.textContent=
+  (vaultViewerIndex+1)+" / "+vaultViewerFiles.length;
+
+ const previous=document.getElementById("viewerPrevious");
+ const next=document.getElementById("viewerNext");
+
+ if(previous)previous.disabled=vaultViewerIndex===0;
+ if(next)next.disabled=vaultViewerIndex===vaultViewerFiles.length-1;
+}
+
+async function previousVaultFile(){
+ if(vaultViewerIndex>0){
+  vaultViewerIndex--;
+  await showVaultViewer();
+ }
+}
+
+async function nextVaultFile(){
+ if(vaultViewerIndex<vaultViewerFiles.length-1){
+  vaultViewerIndex++;
+  await showVaultViewer();
+ }
+}
+
 function closeVaultPreview(){
- document.getElementById("vaultPreview").style.display="none";
- document.getElementById("vaultPreviewContent").innerHTML="";
+ const preview=document.getElementById("vaultPreview");
+ preview.style.display="none";
+
+ const container=document.getElementById("vaultPreviewContent");
+ container.innerHTML="";
 
  if(vaultPreviewURL){
   URL.revokeObjectURL(vaultPreviewURL);
   vaultPreviewURL=null;
  }
 }
+
+let viewerTouchStartX=0;
+
+document.addEventListener("touchstart",e=>{
+ if(document.getElementById("vaultPreview").style.display!=="block")return;
+ viewerTouchStartX=e.changedTouches[0].screenX;
+},{passive:true});
+
+document.addEventListener("touchend",e=>{
+ if(document.getElementById("vaultPreview").style.display!=="block")return;
+
+ const difference=e.changedTouches[0].screenX-viewerTouchStartX;
+
+ if(Math.abs(difference)>70){
+  if(difference>0)previousVaultFile();
+  else nextVaultFile();
+ }
+},{passive:true});
+
+
 
 async function removeVaultFile(id){
  if(!confirm("Permanently delete this private file?"))return;

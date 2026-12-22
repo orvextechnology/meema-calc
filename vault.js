@@ -1,25 +1,34 @@
 
-/* =====================================
-   MEEMA CALC SECRET VAULT
-   Version 2.0 - Security Engine
-===================================== */
+/* MEEMA CALC — SECRET VAULT SECURITY ENGINE */
 
 const MeemaVault = (() => {
+  "use strict";
+
   const DB_NAME = "meema_secret_vault";
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
+  const PBKDF2_ITERATIONS = 600000;
 
   let db = null;
   let masterKey = null;
+  let masterKeyBytes = null;
+  let failedAttempts = 0;
+  let lockedUntil = 0;
 
-  const encoder = new TextEncoder();
-
-  function checkSecurity() {
-    if (!window.isSecureContext || !crypto.subtle) {
-      throw new Error("Secure HTTPS connection required.");
+  function checkPIN(pin) {
+    if (!/^\d{4}$/.test(String(pin))) {
+      throw new Error("PIN must contain exactly 4 digits.");
     }
   }
 
+  function makeId() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) +
+      Math.random().toString(36).slice(2);
+  }
+
   function openDB() {
+    if (db) return Promise.resolve(db);
+
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
 
@@ -27,20 +36,17 @@ const MeemaVault = (() => {
         const database = request.result;
 
         if (!database.objectStoreNames.contains("files")) {
-          database.createObjectStore("files", {
-            keyPath: "id"
-          });
+          database.createObjectStore("files", { keyPath: "id" });
         }
 
         if (!database.objectStoreNames.contains("settings")) {
-          database.createObjectStore("settings", {
-            keyPath: "id"
-          });
+          database.createObjectStore("settings", { keyPath: "id" });
         }
       };
 
       request.onsuccess = () => {
         db = request.result;
+        db.onclose = () => { db = null; };
         resolve(db);
       };
 
@@ -48,10 +54,62 @@ const MeemaVault = (() => {
     });
   }
 
-  async function deriveKey(pin, salt) {
+  async function getRecord(storeName, id) {
+    const database = await openDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, "readonly");
+      const request = transaction.objectStore(storeName).get(id);
+
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function putRecord(storeName, record) {
+    const database = await openDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, "readwrite");
+
+      transaction.objectStore(storeName).put(record);
+
+      transaction.oncomplete = () => resolve(true);
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
+
+  async function deleteRecord(storeName, id) {
+    const database = await openDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, "readwrite");
+
+      transaction.objectStore(storeName).delete(id);
+
+      transaction.oncomplete = () => resolve(true);
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
+
+  async function getAllRecords(storeName) {
+    const database = await openDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeName, "readonly");
+      const request = transaction.objectStore(storeName).getAll();
+
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function derivePINKey(pin, salt) {
     const material = await crypto.subtle.importKey(
       "raw",
-      encoder.encode(pin),
+      new TextEncoder().encode(pin),
       "PBKDF2",
       false,
       ["deriveKey"]
@@ -61,7 +119,7 @@ const MeemaVault = (() => {
       {
         name: "PBKDF2",
         salt,
-        iterations: 600000,
+        iterations: PBKDF2_ITERATIONS,
         hash: "SHA-256"
       },
       material,
@@ -74,140 +132,125 @@ const MeemaVault = (() => {
     );
   }
 
-  function saveRecord(store, record) {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(store, "readwrite");
-      tx.objectStore(store).put(record);
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  function readRecord(store, id) {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(store, "readonly");
-      const request = tx.objectStore(store).get(id);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  function getAllFiles() {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction("files", "readonly");
-      const request = tx.objectStore("files").getAll();
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  function deleteRecord(store, id) {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(store, "readwrite");
-      tx.objectStore(store).delete(id);
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  async function setup(pin) {
-    checkSecurity();
-
-    if (!/^\d{4}$/.test(pin)) {
-      throw new Error("Enter exactly 4 digits.");
-    }
-
-    if (!db) await openDB();
-
-    const existing = await readRecord("settings", "vault");
-
-    if (existing) {
-      throw new Error("Vault already exists. Unlock it instead.");
-    }
-
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-
-    const pinKey = await deriveKey(pin, salt);
-
-    const rawMasterKey = crypto.getRandomValues(
-      new Uint8Array(32)
-    );
-
-    masterKey = await crypto.subtle.importKey(
+  async function importMasterKey(bytes) {
+    return crypto.subtle.importKey(
       "raw",
-      rawMasterKey,
+      bytes,
       { name: "AES-GCM" },
       false,
       ["encrypt", "decrypt"]
     );
+  }
 
-    const wrappedKey = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      pinKey,
-      rawMasterKey
-    );
+  function clearMasterKey() {
+    if (masterKeyBytes) {
+      masterKeyBytes.fill(0);
+    }
 
-    await saveRecord("settings", {
-      id: "vault",
-      salt: Array.from(salt),
-      iv: Array.from(iv),
-      wrappedKey
-    });
+    masterKeyBytes = null;
+    masterKey = null;
+  }
 
-    rawMasterKey.fill(0);
+  async function setup(pin) {
+    checkPIN(pin);
 
-    return true;
+    if (!crypto.subtle) {
+      throw new Error("Secure encryption is unavailable in this browser.");
+    }
+
+    const existing = await getRecord("settings", "main");
+
+    if (existing) {
+      throw new Error("A vault already exists. Please unlock it.");
+    }
+
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const wrapIV = crypto.getRandomValues(new Uint8Array(12));
+    const rawBytes = crypto.getRandomValues(new Uint8Array(32));
+
+    try {
+      const wrappingKey = await derivePINKey(pin, salt);
+
+      const wrappedKey = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: wrapIV },
+        wrappingKey,
+        rawBytes
+      );
+
+      await putRecord("settings", {
+        id: "main",
+        salt,
+        wrapIV,
+        wrappedKey,
+        iterations: PBKDF2_ITERATIONS
+      });
+
+      masterKeyBytes = new Uint8Array(rawBytes);
+      masterKey = await importMasterKey(masterKeyBytes);
+
+      failedAttempts = 0;
+      lockedUntil = 0;
+
+      return true;
+    } finally {
+      rawBytes.fill(0);
+    }
   }
 
   async function unlock(pin) {
-    checkSecurity();
+    checkPIN(pin);
 
-    if (!/^\d{4}$/.test(pin)) {
-      throw new Error("Enter your 4-digit PIN.");
+    if (Date.now() < lockedUntil) {
+      const seconds = Math.ceil((lockedUntil - Date.now()) / 1000);
+      throw new Error("Please wait " + seconds + " seconds before trying again.");
     }
 
-    if (!db) await openDB();
-
-    const settings = await readRecord("settings", "vault");
+    const settings = await getRecord("settings", "main");
 
     if (!settings) {
-      throw new Error("Vault has not been created.");
+      throw new Error("No vault PIN has been created yet.");
     }
 
-    const pinKey = await deriveKey(
-      pin,
-      new Uint8Array(settings.salt)
-    );
-
     try {
-      const raw = await crypto.subtle.decrypt(
+      const wrappingKey = await derivePINKey(pin, settings.salt);
+
+      const rawBytes = await crypto.subtle.decrypt(
         {
           name: "AES-GCM",
-          iv: new Uint8Array(settings.iv)
+          iv: settings.wrapIV
         },
-        pinKey,
+        wrappingKey,
         settings.wrappedKey
       );
 
-      masterKey = await crypto.subtle.importKey(
-        "raw",
-        raw,
-        { name: "AES-GCM" },
-        false,
-        ["encrypt", "decrypt"]
-      );
+      clearMasterKey();
 
-      new Uint8Array(raw).fill(0);
+      masterKeyBytes = new Uint8Array(rawBytes);
+      masterKey = await importMasterKey(masterKeyBytes);
+
+      failedAttempts = 0;
+      lockedUntil = 0;
 
       return true;
-    } catch {
-      throw new Error("Incorrect PIN.");
+    } catch (error) {
+      failedAttempts++;
+
+      if (failedAttempts >= 5) {
+        const delay = Math.min(
+          30 * Math.pow(2, failedAttempts - 5),
+          300
+        );
+
+        lockedUntil = Date.now() + delay * 1000;
+      }
+
+      throw new Error("Incorrect PIN. Please try again.");
     }
   }
 
   function lock() {
-    masterKey = null;
+    clearMasterKey();
+    return true;
   }
 
   async function saveFile(file) {
@@ -215,38 +258,45 @@ const MeemaVault = (() => {
       throw new Error("Unlock the vault first.");
     }
 
-    if (!file || !(
-      file.type.startsWith("image/") ||
-      file.type.startsWith("video/")
-    )) {
-      throw new Error("Only photos and videos are allowed.");
+    if (!file) {
+      throw new Error("No file was selected.");
     }
 
-    if (file.size > 50 * 1024 * 1024) {
-      throw new Error("Maximum file size is 50MB.");
+    if (
+      !file.type.startsWith("image/") &&
+      !file.type.startsWith("video/")
+    ) {
+      throw new Error("Only photo and video files are supported.");
     }
 
+    const fileBytes = await file.arrayBuffer();
     const iv = crypto.getRandomValues(new Uint8Array(12));
 
-    const encrypted = await crypto.subtle.encrypt(
+    const encryptedData = await crypto.subtle.encrypt(
       { name: "AES-GCM", iv },
       masterKey,
-      await file.arrayBuffer()
+      fileBytes
     );
 
-    const id = crypto.randomUUID();
-
-    await saveRecord("files", {
-      id,
+    const record = {
+      id: makeId(),
       name: file.name,
       type: file.type,
       size: file.size,
-      iv: Array.from(iv),
-      encrypted,
+      iv,
+      encryptedData,
       createdAt: Date.now()
-    });
+    };
 
-    return id;
+    await putRecord("files", record);
+
+    return {
+      id: record.id,
+      name: record.name,
+      type: record.type,
+      size: record.size,
+      createdAt: record.createdAt
+    };
   }
 
   async function getFiles() {
@@ -254,15 +304,17 @@ const MeemaVault = (() => {
       throw new Error("Unlock the vault first.");
     }
 
-    const files = await getAllFiles();
+    const records = await getAllRecords("files");
 
-    return files.map(file => ({
-      id: file.id,
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      createdAt: file.createdAt
-    }));
+    return records
+      .map(file => ({
+        id: file.id,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        createdAt: file.createdAt
+      }))
+      .sort((a, b) => b.createdAt - a.createdAt);
   }
 
   async function openFile(id) {
@@ -270,24 +322,19 @@ const MeemaVault = (() => {
       throw new Error("Unlock the vault first.");
     }
 
-    const file = await readRecord("files", id);
+    const file = await getRecord("files", id);
 
     if (!file) {
       throw new Error("File not found.");
     }
 
-    const decrypted = await crypto.subtle.decrypt(
-      {
-        name: "AES-GCM",
-        iv: new Uint8Array(file.iv)
-      },
+    const decryptedData = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: file.iv },
       masterKey,
-      file.encrypted
+      file.encryptedData
     );
 
-    return new Blob([decrypted], {
-      type: file.type
-    });
+    return new Blob([decryptedData], { type: file.type });
   }
 
   async function deleteFile(id) {
@@ -296,40 +343,87 @@ const MeemaVault = (() => {
     }
 
     await deleteRecord("files", id);
+    return true;
+  }
+
+  function bytesMatch(a, b) {
+    if (a.length !== b.length) return false;
+
+    let difference = 0;
+
+    for (let i = 0; i < a.length; i++) {
+      difference |= a[i] ^ b[i];
+    }
+
+    return difference === 0;
   }
 
   async function changePIN(oldPIN, newPIN) {
-    if (!/^\d{4}$/.test(newPIN)) {
-      throw new Error("New PIN must contain 4 digits.");
+    checkPIN(oldPIN);
+    checkPIN(newPIN);
+
+    if (!masterKey || !masterKeyBytes) {
+      throw new Error("Unlock the vault first.");
     }
 
-    await unlock(oldPIN);
+    const settings = await getRecord("settings", "main");
 
-    const settings = await readRecord("settings", "vault");
+    if (!settings) {
+      throw new Error("Vault settings could not be found.");
+    }
 
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const oldWrappingKey = await derivePINKey(oldPIN, settings.salt);
 
-    const raw = await crypto.subtle.exportKey("raw", masterKey);
-    const newPinKey = await deriveKey(newPIN, salt);
+    let oldBytes;
 
-    const wrappedKey = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      newPinKey,
-      raw
-    );
+    try {
+      oldBytes = new Uint8Array(
+        await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: settings.wrapIV },
+          oldWrappingKey,
+          settings.wrappedKey
+        )
+      );
+    } catch {
+      throw new Error("Your current PIN is incorrect.");
+    }
 
-    await saveRecord("settings", {
-      id: "vault",
-      salt: Array.from(salt),
-      iv: Array.from(iv),
-      wrappedKey
-    });
+    try {
+      if (!bytesMatch(oldBytes, masterKeyBytes)) {
+        throw new Error("PIN verification failed.");
+      }
+
+      const newSalt = crypto.getRandomValues(new Uint8Array(16));
+      const newIV = crypto.getRandomValues(new Uint8Array(12));
+      const newWrappingKey = await derivePINKey(newPIN, newSalt);
+
+      const newWrappedKey = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: newIV },
+        newWrappingKey,
+        masterKeyBytes
+      );
+
+      await putRecord("settings", {
+        id: "main",
+        salt: newSalt,
+        wrapIV: newIV,
+        wrappedKey: newWrappedKey,
+        iterations: PBKDF2_ITERATIONS
+      });
+
+      return true;
+    } finally {
+      oldBytes.fill(0);
+    }
   }
 
   async function status() {
-    if (!db) await openDB();
-    return !!(await readRecord("settings", "vault"));
+    const settings = await getRecord("settings", "main");
+
+    return {
+      configured: !!settings,
+      unlocked: !!masterKey
+    };
   }
 
   return {

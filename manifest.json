@@ -1,7 +1,6 @@
-
 {
   "name": "MEEMA CALC",
-  "short_name": "MEEMA CALC",
+  "short_name": "MEEMA",
   "description": "Calculate Everything. Simply.",
   "start_url": "./",
   "scope": "./",
@@ -9,5 +8,12 @@
   "background_color": "#111111",
   "theme_color": "#111111",
   "orientation": "portrait",
-  "icons": []
+  "icons": [
+    {
+      "src": "./file_000000004e54821096d24398f8727619.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }

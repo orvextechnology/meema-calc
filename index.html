@@ -347,14 +347,129 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
       <button class="action" onclick="createVault()">Create Vault</button>
     </div>
 
-    <div id="vaultUnlock" style="display:none">
-      <h3>Unlock your vault</h3>
-      <input id="vaultPin" type="password" inputmode="numeric" maxlength="4" placeholder="Enter your 4-digit PIN">
-      <button class="action" onclick="unlockVault()">Unlock Vault</button>
-    </div>
+    
+<div id="vaultUnlock" style="display:none">
+  <h3>Unlock your vault</h3>
+
+  <input id="vaultPin" type="password"
+    inputmode="numeric" maxlength="4"
+    placeholder="Enter your 4-digit PIN">
+
+  <button class="action" onclick="unlockVault()">
+    Unlock Vault
+  </button>
+
+  <p style="margin-top:18px">
+    <button class="action" onclick="showRecoveryForm()">
+      Forgot PIN? Recover Vault
+    </button>
+  </p>
+
+  <div id="vaultRecoveryForm" style="display:none;margin-top:15px">
+    <h3>Recover your vault</h3>
+
+    <input id="vaultRecoveryKey" type="text"
+      placeholder="Enter your 64-character recovery key">
+
+    <input id="vaultRecoveryNewPin" type="password"
+      inputmode="numeric" maxlength="4"
+      placeholder="Create a new 4-digit PIN">
+
+    <input id="vaultRecoveryConfirmPin" type="password"
+      inputmode="numeric" maxlength="4"
+      placeholder="Confirm your new PIN">
+
+    <button class="action" onclick="recoverVaultAccess()">
+      Recover and Reset PIN
+    </button>
+  </div>
+</div>
+
+function showRecoveryForm(){
+  document.getElementById("vaultRecoveryForm").style.display="block";
+}
+
+async function recoverVaultAccess(){
+  const key=document.getElementById("vaultRecoveryKey").value.trim();
+  const pin=document.getElementById("vaultRecoveryNewPin").value;
+  const confirm=document.getElementById("vaultRecoveryConfirmPin").value;
+
+  if(!/^\d{4}$/.test(pin)){
+    alert("Enter a new 4-digit PIN.");
+    return;
+  }
+
+  if(pin!==confirm){
+    alert("Your new PINs do not match.");
+    return;
+  }
+
+  try{
+    await MeemaVault.recoverPIN(key,pin);
+
+    document.getElementById("vaultRecoveryKey").value="";
+    document.getElementById("vaultRecoveryNewPin").value="";
+    document.getElementById("vaultRecoveryConfirmPin").value="";
+
+    await showVaultContent();
+    alert("Vault recovered! Your new PIN is active.");
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+async function generateVaultRecoveryKey(){
+  try{
+    const key = await MeemaVault.createRecoveryKey();
+
+    document.getElementById("recoveryKeyDisplay").value = key;
+    document.getElementById("recoveryKeyResult").style.display = "block";
+
+    alert("Recovery key created. Copy it and save it somewhere safe!");
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+async function copyVaultRecoveryKey(){
+  const field = document.getElementById("recoveryKeyDisplay");
+  field.select();
+  field.setSelectionRange(0, field.value.length);
+
+  try{
+    await navigator.clipboard.writeText(field.value);
+    alert("Recovery key copied. Save it somewhere safe!");
+  }catch{
+    alert("Select and copy the recovery key manually.");
+  }
+}
 
     <div id="vaultContent" style="display:none">
       <h3>Your private files</h3>
+
+<div style="margin:15px 0;padding:14px;border:1px solid var(--gold);border-radius:12px">
+  <h3 style="color:var(--gold)">🔑 Recovery Key</h3>
+  <p style="color:#aaa;font-size:13px">
+    Generate a recovery key so you can reset your PIN if you forget it.
+  </p>
+
+  <button class="action" onclick="generateVaultRecoveryKey()">
+    Generate Recovery Key
+  </button>
+
+  <div id="recoveryKeyResult" style="display:none;margin-top:12px">
+    <textarea id="recoveryKeyDisplay" readonly
+      style="width:100%;min-height:90px;overflow-wrap:anywhere"></textarea>
+
+    <button class="action" onclick="copyVaultRecoveryKey()">
+      Copy Recovery Key
+    </button>
+
+    <p style="color:#ffcc66;font-size:12px">
+      Save this key somewhere safe outside this app. It will only be shown once.
+    </p>
+  </div>
+</div>
 
       <label style="display:block;margin:15px 0 5px">Add photos or videos</label>
       <input id="vaultFileInput" type="file" accept="image/*,video/*" multiple>

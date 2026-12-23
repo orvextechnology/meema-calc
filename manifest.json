@@ -1,6 +1,6 @@
 {
-  "name": "MEEMA CALC",
-  "short_name": "MEEMA",
+  "name": "MEEMAISION CALCULATOR",
+"short_name": "MEEMAISION",
   "description": "Calculate Everything. Simply.",
   "start_url": "./",
   "scope": "./",

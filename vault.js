@@ -9,10 +9,15 @@ const MeemaVault = (() => {
   const PBKDF2_ITERATIONS = 600000;
 
   let db = null;
-  let masterKey = null;
-  let masterKeyBytes = null;
-  let failedAttempts = 0;
-  let lockedUntil = 0;
+let masterKey = null;
+let masterKeyBytes = null;
+
+let failedAttempts = 0;
+let lockedUntil = 0;
+
+const MAX_FAILED_ATTEMPTS = 5;
+const BASE_LOCK_TIME = 30000;
+const MAX_LOCK_TIME = 300000;
 
   function checkPIN(pin) {
     if (!/^\d{4}$/.test(String(pin))) {
@@ -150,7 +155,10 @@ const MeemaVault = (() => {
     masterKeyBytes = null;
     masterKey = null;
   }
-
+function lock() {
+  clearMasterKey();
+  return true;
+}
   async function setup(pin) {
     checkPIN(pin);
 
@@ -197,61 +205,59 @@ const MeemaVault = (() => {
     }
   }
 
-  async function unlock(pin) {
-    checkPIN(pin);
+  
+async function unlock(pin) {
+  checkPIN(pin);
 
-    if (Date.now() < lockedUntil) {
-      const seconds = Math.ceil((lockedUntil - Date.now()) / 1000);
-      throw new Error("Please wait " + seconds + " seconds before trying again.");
-    }
+  if (Date.now() < lockedUntil) {
+    const seconds = Math.ceil((lockedUntil - Date.now()) / 1000);
+    throw new Error("Too many attempts. Try again in " + seconds + " seconds.");
+  }
 
-    const settings = await getRecord("settings", "main");
+  const settings = await getRecord("settings", "main");
 
-    if (!settings) {
-      throw new Error("No vault PIN has been created yet.");
-    }
+  if (!settings) {
+    throw new Error("No vault PIN has been created yet.");
+  }
 
-    try {
-      const wrappingKey = await derivePINKey(pin, settings.salt);
+  try {
+    const wrappingKey = await derivePINKey(pin, settings.salt);
 
-      const rawBytes = await crypto.subtle.decrypt(
-        {
-          name: "AES-GCM",
-          iv: settings.wrapIV
-        },
-        wrappingKey,
-        settings.wrappedKey
+    const rawBytes = await crypto.subtle.decrypt(
+      {
+        name: "AES-GCM",
+        iv: settings.wrapIV
+      },
+      wrappingKey,
+      settings.wrappedKey
+    );
+
+    clearMasterKey();
+
+    masterKeyBytes = new Uint8Array(rawBytes);
+    masterKey = await importMasterKey(masterKeyBytes);
+
+    failedAttempts = 0;
+    lockedUntil = 0;
+
+    return true;
+
+  } catch (error) {
+    failedAttempts++;
+
+    if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+      const delay = Math.min(
+        BASE_LOCK_TIME * Math.pow(2, failedAttempts - MAX_FAILED_ATTEMPTS),
+        MAX_LOCK_TIME
       );
 
-      clearMasterKey();
-
-      masterKeyBytes = new Uint8Array(rawBytes);
-      masterKey = await importMasterKey(masterKeyBytes);
-
-      failedAttempts = 0;
-      lockedUntil = 0;
-
-      return true;
-    } catch (error) {
-      failedAttempts++;
-
-      if (failedAttempts >= 5) {
-        const delay = Math.min(
-          30 * Math.pow(2, failedAttempts - 5),
-          300
-        );
-
-        lockedUntil = Date.now() + delay * 1000;
-      }
-
-      throw new Error("Incorrect PIN. Please try again.");
+      lockedUntil = Date.now() + delay;
     }
-  }
 
-  function lock() {
-    clearMasterKey();
-    return true;
+    throw new Error("Incorrect PIN. Please try again.");
   }
+}
+
 
   async function saveFile(file) {
     if (!masterKey) {

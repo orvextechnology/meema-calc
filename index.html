@@ -5,22 +5,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#111111">
-<meta name="description" content="MEEMA CALC - Your all-in-one smart calculator.">
+<meta name="description" content="MEEMAISION CALCULATOR - Your smart calculator and private vault.">
 <link rel="manifest" href="manifest.json">
-<title>MEEMA CALC - Smart Calculator</title>
+<title>MEEMAISION CALCULATOR</title>
 
 <style>
 :root{--black:#111;--panel:#1b1b1b;--gold:#d6ad55;--white:#fff;--muted:#999}
 *{box-sizing:border-box}
 body{margin:0;background:var(--black);color:var(--white);font-family:Arial,sans-serif;min-height:100vh}
-header{padding:20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #333}
-.logo{font-size:23px;font-weight:900;letter-spacing:1px}
-.logo span{color:var(--gold)}
-header button{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:9px 14px}
-main{max-width:520px;margin:auto;padding:16px}
+header{padding:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #333}
+.site-logo{width:105px;height:70px;object-fit:contain}
+header button{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:9px 11px}
+main{max-width:560px;margin:auto;padding:16px}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:14px}
 .tab{flex-shrink:0;background:#222;color:#aaa;border:0;border-radius:10px;padding:12px 15px;font-weight:bold}
 .tab.active{background:var(--gold);color:#111}
+.section{display:none}
+.section.active{display:block}
 .screen{background:var(--panel);border-radius:18px;padding:22px;margin-bottom:15px;text-align:right;min-height:145px;display:flex;flex-direction:column;justify-content:end}
 #expression{color:var(--muted);font-size:19px;min-height:27px;overflow-wrap:anywhere}
 #result{font-size:39px;font-weight:bold;overflow-wrap:anywhere}
@@ -35,52 +36,49 @@ main{max-width:520px;margin:auto;padding:16px}
 .panel{background:var(--panel);padding:18px;border-radius:17px;margin-bottom:15px}
 .panel h3{margin-top:0;color:var(--gold)}
 input,select,textarea{width:100%;padding:14px;border-radius:10px;border:1px solid #444;background:#111;color:white;margin:8px 0 14px;font-size:16px}
-.action{width:100%;padding:14px;background:var(--gold);color:#111;border:0;border-radius:10px;font-weight:bold;font-size:16px}
+.action{width:100%;padding:14px;background:var(--gold);color:#111;border:0;border-radius:10px;font-weight:bold;font-size:15px}
 .output{padding:15px;background:#111;border-radius:10px;color:var(--gold);margin-top:12px;font-size:19px;overflow-wrap:anywhere}
 .toolgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .tool{background:#252525;border:1px solid #444;border-radius:12px;padding:18px 10px;color:white;text-align:center;font-weight:bold}
 .tool span{display:block;color:var(--gold);font-size:23px;margin-bottom:9px}
-.section{display:none}
-.section.active{display:block}
 .history-item{display:flex;justify-content:space-between;border-bottom:1px solid #333;padding:12px 0;gap:10px}
 .history-item strong{color:var(--gold)}
 footer{text-align:center;color:#777;padding:25px;font-size:12px}
-.site-logo{width:115px;height:75px;object-fit:contain}
 
-/* SECRET VAULT GALLERY */
-.vault-gallery-heading{display:flex;justify-content:space-between;align-items:center;margin:20px 0 14px}
+/* VAULT */
+.vault-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+.vault-tab{padding:14px 8px;border:1px solid #555;background:#222;color:#aaa;border-radius:10px;font-weight:bold}
+.vault-tab.active{background:var(--gold);color:#111;border-color:var(--gold)}
 .vault-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .vault-card{background:#111;border:1px solid #333;border-radius:13px;overflow:hidden;min-width:0}
-.vault-thumb{width:100%;aspect-ratio:1/1;position:relative;background:#252525;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.vault-thumb{width:100%;aspect-ratio:1/1;background:#252525;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
 .vault-thumb img,.vault-thumb video{width:100%;height:100%;object-fit:cover}
 .vault-video-icon{position:absolute;background:#000a;color:white;border-radius:50%;width:43px;height:43px;display:flex;align-items:center;justify-content:center;font-size:20px;pointer-events:none}
 .vault-file-name{padding:9px 9px 3px;font-size:12px;color:white;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vault-file-size{padding:0 9px 9px;color:#999;font-size:11px}
-.vault-card-actions{display:flex;gap:6px;padding:0 8px 9px}
-.vault-card-actions button{flex:1;border:0;border-radius:7px;padding:9px 3px;font-size:12px;font-weight:bold}
-.vault-view{background:var(--gold);color:#111}
-.vault-delete{background:#842525;color:white}
-
-/* FULL-SCREEN VIEWER */
+.vault-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 8px 9px}
+.vault-card-actions button{border:0;border-radius:7px;padding:10px 3px;font-size:12px;font-weight:bold}
+.vault-view,.vault-save{background:var(--gold);color:#111}
+.vault-delete{background:#842525;color:white;grid-column:1/-1}
+.vault-gallery-heading{display:flex;justify-content:space-between;align-items:center;margin:20px 0 14px}
 #vaultPreview{position:fixed!important;inset:0;z-index:99999;width:100%;height:100dvh;max-height:100dvh;margin:0!important;padding:15px!important;border-radius:0!important;background:#050505!important;overflow:auto}
-#vaultPreviewContent{width:100%;height:calc(100dvh - 110px);display:flex;align-items:center;justify-content:center;position:relative}
+#vaultPreviewContent{width:100%;height:calc(100dvh - 160px);display:flex;align-items:center;justify-content:center}
 #vaultPreviewContent img,#vaultPreviewContent video{width:100%;height:100%;max-height:100%;object-fit:contain}
-.viewer-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0}
+.viewer-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0}
 .viewer-toolbar strong{color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.viewer-button{background:#222;color:white;border:1px solid #555;border-radius:10px;padding:11px 16px}
-.viewer-navigation{display:flex;justify-content:space-between;gap:12px;margin-top:12px}
-.viewer-navigation button{flex:1;background:var(--gold);color:#111;border:0;border-radius:10px;padding:14px;font-weight:bold}
+.viewer-button{background:#222;color:white;border:1px solid #555;border-radius:10px;padding:11px}
+.viewer-navigation{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.viewer-navigation button{background:var(--gold);color:#111;border:0;border-radius:10px;padding:13px;font-weight:bold}
 .viewer-navigation button:disabled{opacity:.35}
-#installBtn{background:var(--gold);color:#111;border:0;border-radius:20px;padding:10px 12px;font-size:11px;font-weight:bold;white-space:nowrap}
-#installBtn:disabled{opacity:.7}
+#installBtn{background:var(--gold);color:#111;border:0;border-radius:20px;padding:10px 11px;font-size:11px;font-weight:bold}
 </style>
 </head>
 
 <body>
 <header>
- <img src="file_000000004e54821096d24398f8727619.png" alt="MEEMA CALC" class="site-logo">
- <div style="display:flex;gap:7px;align-items:center">
-  <button id="installBtn" onclick="installMeemaApp()">⬇ INSTALL APP</button>
+ <img src="file_000000004e54821096d24398f8727619.png" alt="MEEMAISION CALCULATOR" class="site-logo">
+ <div style="display:flex;gap:6px;align-items:center">
+  <button id="installBtn" onclick="installMeemaApp()">⬇ INSTALL</button>
   <button onclick="toggleTheme()">☼ Theme</button>
  </div>
 </header>
@@ -97,7 +95,6 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
    <div id="expression"></div>
    <div id="result">0</div>
   </div>
-
   <div class="keypad" id="scientificKeys">
    <button class="key science" onclick="scientific('sin')">sin</button>
    <button class="key science" onclick="scientific('cos')">cos</button>
@@ -108,7 +105,6 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
    <button class="key science" onclick="add('^')">xʸ</button>
    <button class="key science" onclick="add('π')">π</button>
   </div>
-
   <div class="keypad">
    <button class="key operator" onclick="toggleScientific()">SCI</button>
    <button class="key operator" onclick="clearCalc()">AC</button>
@@ -136,7 +132,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
  <!-- SECRET VAULT -->
  <section id="vault" class="section">
   <div class="panel">
-   <h2 style="color:var(--gold)">🔐 MEEMA SECRET VAULT</h2>
+   <h2 style="color:var(--gold)">🔐 MEEMAISION SECRET VAULT</h2>
    <p style="color:#aaa">Your private photos and videos, protected.</p>
 
    <div id="vaultSetup" style="display:none">
@@ -155,9 +151,9 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
     </p>
     <div id="vaultRecoveryForm" style="display:none;margin-top:15px">
      <h3>Recover your vault</h3>
-     <input id="vaultRecoveryKey" type="text" autocomplete="off" placeholder="Enter your 64-character recovery key">
-     <input id="vaultRecoveryNewPin" type="password" inputmode="numeric" maxlength="4" placeholder="Create a new 4-digit PIN">
-     <input id="vaultRecoveryConfirmPin" type="password" inputmode="numeric" maxlength="4" placeholder="Confirm your new PIN">
+     <input id="vaultRecoveryKey" type="text" autocomplete="off" placeholder="Enter your recovery key">
+     <input id="vaultRecoveryNewPin" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN">
+     <input id="vaultRecoveryConfirmPin" type="password" inputmode="numeric" maxlength="4" placeholder="Confirm new PIN">
      <button class="action" onclick="recoverVaultAccess()">Recover and Reset PIN</button>
     </div>
    </div>
@@ -167,19 +163,31 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 
     <div style="margin:15px 0;padding:14px;border:1px solid var(--gold);border-radius:12px">
      <h3 style="color:var(--gold)">🔑 Recovery Key</h3>
-     <p style="color:#aaa;font-size:13px">Generate a recovery key so you can reset your PIN if you forget it.</p>
+     <p style="color:#aaa;font-size:13px">Keep a recovery key safe so you can recover your vault if you forget your PIN.</p>
      <button class="action" onclick="generateVaultRecoveryKey()">Generate Recovery Key</button>
      <div id="recoveryKeyResult" style="display:none;margin-top:12px">
-      <textarea id="recoveryKeyDisplay" readonly style="width:100%;min-height:90px;overflow-wrap:anywhere"></textarea>
+      <textarea id="recoveryKeyDisplay" readonly style="min-height:90px;overflow-wrap:anywhere"></textarea>
       <button class="action" onclick="copyVaultRecoveryKey()">Copy Recovery Key</button>
-      <p style="color:#ffcc66;font-size:12px">Save this key somewhere safe outside this app. It will only be shown once.</p>
+      <p style="color:#ffcc66;font-size:12px">Keep this key somewhere safe outside this app. It is shown only once.</p>
      </div>
     </div>
 
-    <label style="display:block;margin:15px 0 5px">Add photos or videos</label>
-    <input id="vaultFileInput" type="file" accept="image/*,video/*" multiple>
-    <button class="action" onclick="importVaultFiles()">Import Selected Files</button>
+    <h3>Add files to your vault</h3>
+    <label>Choose photos</label>
+    <input id="vaultPhotoInput" type="file" accept="image/*" multiple>
+    <button class="action" onclick="importVaultFiles('photos')">Import Photos</button>
+
+    <label style="display:block;margin-top:18px">Choose videos</label>
+    <input id="vaultVideoInput" type="file" accept="video/*" multiple>
+    <button class="action" onclick="importVaultFiles('videos')">Import Videos</button>
+
     <div id="vaultMessage" style="color:var(--gold);margin:15px 0"></div>
+
+    <div class="vault-tabs">
+     <button id="photosTab" class="vault-tab active" onclick="showVaultGallery('photos')">📷 Photos</button>
+     <button id="videosTab" class="vault-tab" onclick="showVaultGallery('videos')">🎬 Videos</button>
+    </div>
+
     <div id="vaultFiles"></div>
     <button class="action" style="margin-top:20px;background:#333;color:white" onclick="lockVault()">Lock Vault</button>
    </div>
@@ -196,6 +204,7 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
     <button id="viewerPrevious" onclick="previousVaultFile()">← Previous</button>
     <button id="viewerNext" onclick="nextVaultFile()">Next →</button>
    </div>
+   <button class="action" style="margin-top:12px" onclick="downloadCurrentVaultFile()">⬇ Save to Phone</button>
   </div>
  </section>
 
@@ -227,10 +236,12 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
  </section>
 </main>
 
-<footer>MEEMA CALC © 2026<br>Calculate Everything. Simply.</footer>
+<footer>MEEMAISION CALCULATOR © 2026<br>Calculate Everything. Simply.</footer>
 
 <script src="vault.js"></script>
 <script>
+"use strict";
+
 let expression="";
 let history=JSON.parse(localStorage.getItem("meemaHistory")||"[]");
 
@@ -258,8 +269,7 @@ function calculate(){
 }
 
 function scientific(type){
- let x=Number(expression);
- if(!expression||!Number.isFinite(x))return;
+ let x=Number(expression);if(!expression||!Number.isFinite(x))return;
  let value;
  if(type==="sin")value=Math.sin(x*Math.PI/180);
  if(type==="cos")value=Math.cos(x*Math.PI/180);
@@ -271,12 +281,12 @@ function scientific(type){
  expression=String(Number(value.toPrecision(12)));
  document.getElementById("result").textContent=expression;update();
 }
-
 function toggleScientific(){document.getElementById("scientificKeys").classList.toggle("show")}
+
 function showTab(id,button){
  document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
  document.getElementById(id).classList.add("active");
- document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+ document.querySelectorAll(".tabs .tab").forEach(x=>x.classList.remove("active"));
  button.classList.add("active");
 }
 
@@ -298,13 +308,13 @@ function toggleTheme(){
 
 function openTool(type){
  const p=document.getElementById("toolPanel");let html="";
- if(type==="percentage")html=`<h3>Percentage Calculator</h3><label>What percentage?</label><input id="a" type="number" placeholder="e.g. 20"><label>Of what number?</label><input id="b" type="number" placeholder="e.g. 5000"><button class="action" onclick="percent()">Calculate</button>`;
+ if(type==="percentage")html=`<h3>Percentage Calculator</h3><label>What percentage?</label><input id="a" type="number"><label>Of what number?</label><input id="b" type="number"><button class="action" onclick="percent()">Calculate</button>`;
  if(type==="discount")html=`<h3>Discount Calculator</h3><label>Original price (₦)</label><input id="a" type="number"><label>Discount (%)</label><input id="b" type="number"><button class="action" onclick="discount()">Calculate</button>`;
  if(type==="profit")html=`<h3>Profit & Loss</h3><label>Cost price (₦)</label><input id="a" type="number"><label>Selling price (₦)</label><input id="b" type="number"><button class="action" onclick="profit()">Calculate</button>`;
  if(type==="loan")html=`<h3>Loan Calculator</h3><label>Loan amount (₦)</label><input id="a" type="number"><label>Annual interest rate (%)</label><input id="b" type="number"><label>Duration (months)</label><input id="c" type="number"><button class="action" onclick="loan()">Calculate</button>`;
  if(type==="bmi")html=`<h3>BMI Calculator</h3><label>Weight (kg)</label><input id="a" type="number"><label>Height (cm)</label><input id="b" type="number"><button class="action" onclick="bmi()">Calculate</button>`;
  if(type==="converter")html=`<h3>Unit Converter</h3><label>Conversion type</label><select id="unit"><option value="km">Kilometres to Miles</option><option value="mi">Miles to Kilometres</option><option value="kg">Kilograms to Pounds</option><option value="lb">Pounds to Kilograms</option><option value="cm">Centimetres to Inches</option><option value="in">Inches to Centimetres</option><option value="c">Celsius to Fahrenheit</option><option value="f">Fahrenheit to Celsius</option></select><label>Value</label><input id="a" type="number"><button class="action" onclick="convert()">Convert</button>`;
- if(type==="currency")html=`<h3>Currency Converter</h3><p style="color:#aaa">Enter an exchange rate from a trusted, current source. This tool does not fetch live exchange rates.</p><label>Amount</label><input id="a" type="number"><label>Rate (target currency per 1 unit)</label><input id="b" type="number"><button class="action" onclick="currency()">Convert</button>`;
+ if(type==="currency")html=`<h3>Currency Converter</h3><p style="color:#aaa">Enter an exchange rate from a trusted current source. This tool does not fetch live rates.</p><label>Amount</label><input id="a" type="number"><label>Rate (target currency per 1 unit)</label><input id="b" type="number"><button class="action" onclick="currency()">Convert</button>`;
  p.innerHTML=html;
 }
 function output(text){
@@ -326,12 +336,16 @@ function convert(){
 function currency(){let a=n("a"),b=n("b");if(a<0||b<=0)return output("Enter a valid amount and exchange rate.");output(`Converted amount: ${(a*b).toLocaleString(undefined,{maximumFractionDigits:2})}`)}
 
 /* SECRET VAULT */
-let vaultPreviewURL=null,vaultGalleryURLs=[],vaultViewerFiles=[],vaultViewerIndex=0;
+let vaultPreviewURL=null;
+let vaultGalleryURLs=[];
+let vaultViewerFiles=[];
+let vaultViewerIndex=0;
+let vaultGalleryType="photos";
 let meemaVaultIdleTimer;
 
 async function openVaultScreen(){
  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
- document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+ document.querySelectorAll(".tabs .tab").forEach(t=>t.classList.remove("active"));
  document.getElementById("vault").classList.add("active");
  document.getElementById("vaultSetup").style.display="none";
  document.getElementById("vaultUnlock").style.display="none";
@@ -368,7 +382,9 @@ async function unlockVault(){
  }catch(error){alert(error.message)}
 }
 
-function showRecoveryForm(){document.getElementById("vaultRecoveryForm").style.display="block"}
+function showRecoveryForm(){
+ document.getElementById("vaultRecoveryForm").style.display="block";
+}
 
 async function recoverVaultAccess(){
  const key=document.getElementById("vaultRecoveryKey").value.trim();
@@ -407,50 +423,95 @@ async function showVaultContent(){
  document.getElementById("vaultSetup").style.display="none";
  document.getElementById("vaultUnlock").style.display="none";
  document.getElementById("vaultContent").style.display="block";
- document.getElementById("vaultMessage").textContent="Vault unlocked.";
  await renderVaultFiles();
  resetMeemaVaultTimer();
 }
 
-async function importVaultFiles(){
- const input=document.getElementById("vaultFileInput");
+async function importVaultFiles(kind){
+ const input=document.getElementById(kind==="photos"?"vaultPhotoInput":"vaultVideoInput");
  const files=Array.from(input.files||[]);
  const message=document.getElementById("vaultMessage");
- if(!files.length){message.textContent="Select photos or videos first.";return}
- message.textContent="Encrypting your files...";
+ if(!files.length){message.textContent="Choose "+kind+" first.";return}
+ message.textContent="Encrypting and verifying your files...";
+ let successful=0;
  try{
-  for(const file of files)await MeemaVault.saveFile(file);
+  for(const file of files){
+   const saved=await MeemaVault.saveFile(file);
+   const verified=await MeemaVault.openFile(saved.id);
+   if(verified.size!==file.size||verified.type!==file.type){
+    throw Error("Verification failed for "+file.name+". Keep your original file.");
+   }
+   successful++;
+  }
   input.value="";
-  message.textContent=files.length+" file(s) securely imported.";
+  message.textContent=successful+" file(s) encrypted and verified. You may now delete the original manually if you wish.";
   await renderVaultFiles();
- }catch(error){message.textContent="Import failed: "+error.message}
+ }catch(error){
+  message.textContent=successful+" file(s) verified. Import stopped: "+error.message;
+  await renderVaultFiles();
+ }
+}
+
+function showVaultGallery(kind){
+ vaultGalleryType=kind;
+ document.getElementById("photosTab").classList.toggle("active",kind==="photos");
+ document.getElementById("videosTab").classList.toggle("active",kind==="videos");
+ renderVaultFiles();
 }
 
 async function renderVaultFiles(){
  const container=document.getElementById("vaultFiles");
- vaultGalleryURLs.forEach(url=>URL.revokeObjectURL(url));vaultGalleryURLs=[];
- container.innerHTML="<p style='color:#aaa'>Loading your private gallery...</p>";
+ vaultGalleryURLs.forEach(url=>URL.revokeObjectURL(url));
+ vaultGalleryURLs=[];
+ container.innerHTML="<p style='color:#aaa'>Loading private files...</p>";
  try{
-  const files=await MeemaVault.getFiles();container.innerHTML="";
-  if(!files.length){container.innerHTML="<p style='color:#aaa;text-align:center;padding:30px'>Your gallery is empty.<br><br>Import photos or videos to get started.</p>";return}
-  const heading=document.createElement("div");heading.className="vault-gallery-heading";
-  const title=document.createElement("strong");title.style.color="var(--gold)";title.textContent="My Gallery";
-  const count=document.createElement("span");count.style.color="#aaa";count.style.fontSize="13px";count.textContent=files.length+" items";
-  heading.append(title,count);container.appendChild(heading);
-  const gallery=document.createElement("div");gallery.className="vault-gallery";container.appendChild(gallery);
+  const allFiles=await MeemaVault.getFiles();
+  const files=allFiles.filter(file=>kindMatches(file,vaultGalleryType));
+  container.innerHTML="";
+  const heading=document.createElement("div");
+  heading.className="vault-gallery-heading";
+  const title=document.createElement("strong");
+  title.style.color="var(--gold)";
+  title.textContent=vaultGalleryType==="photos"?"My Photos":"My Videos";
+  const count=document.createElement("span");
+  count.style.color="#aaa";
+  count.style.fontSize="13px";
+  count.textContent=files.length+" items";
+  heading.append(title,count);
+  container.appendChild(heading);
+  if(!files.length){
+   const empty=document.createElement("p");
+   empty.style.cssText="color:#aaa;text-align:center;padding:25px";
+   empty.textContent=vaultGalleryType==="photos"?"No private photos yet. Import photos to get started.":"No private videos yet. Import videos to get started.";
+   container.appendChild(empty);
+   return;
+  }
+  const gallery=document.createElement("div");
+  gallery.className="vault-gallery";
+  container.appendChild(gallery);
   for(const file of files){
    const card=document.createElement("div");card.className="vault-card";
    const thumb=document.createElement("div");thumb.className="vault-thumb";thumb.textContent="Loading...";
    const name=document.createElement("div");name.className="vault-file-name";name.textContent=file.name;
    const size=document.createElement("div");size.className="vault-file-size";size.textContent=(file.size/1024/1024).toFixed(2)+" MB";
    const actions=document.createElement("div");actions.className="vault-card-actions";
-   const view=document.createElement("button");view.className="vault-view";view.textContent="View";view.addEventListener("click",()=>previewVaultFile(file.id));
-   const remove=document.createElement("button");remove.className="vault-delete";remove.textContent="Delete";remove.addEventListener("click",()=>removeVaultFile(file.id));
-   actions.append(view,remove);card.append(thumb,name,size,actions);gallery.appendChild(card);
+   const view=document.createElement("button");view.className="vault-view";view.textContent="View";
+   view.addEventListener("click",()=>previewVaultFile(file.id));
+   const save=document.createElement("button");save.className="vault-save";save.textContent="Save";
+   save.addEventListener("click",()=>downloadVaultFile(file.id));
+   const remove=document.createElement("button");remove.className="vault-delete";remove.textContent="Delete from Vault";
+   remove.addEventListener("click",()=>removeVaultFile(file.id));
+   actions.append(view,save,remove);
+   card.append(thumb,name,size,actions);gallery.appendChild(card);
    try{
-    const blob=await MeemaVault.openFile(file.id);const url=URL.createObjectURL(blob);vaultGalleryURLs.push(url);thumb.innerHTML="";
+    const blob=await MeemaVault.openFile(file.id);
+    const url=URL.createObjectURL(blob);vaultGalleryURLs.push(url);
+    thumb.innerHTML="";
     if(file.type.startsWith("video/")){
-     const video=document.createElement("video");video.src=url;video.muted=true;video.playsInline=true;video.preload="metadata";thumb.appendChild(video);
+     thumb.style.position="relative";
+     const video=document.createElement("video");
+     video.src=url;video.muted=true;video.playsInline=true;video.preload="metadata";
+     thumb.appendChild(video);
      const play=document.createElement("span");play.className="vault-video-icon";play.textContent="▶";thumb.appendChild(play);
     }else{
      const img=document.createElement("img");img.src=url;img.alt="Private photo";img.loading="lazy";thumb.appendChild(img);
@@ -461,10 +522,38 @@ async function renderVaultFiles(){
  }catch(error){container.textContent="Could not load gallery: "+error.message}
 }
 
+function kindMatches(file,kind){
+ return kind==="photos"?file.type.startsWith("image/"):file.type.startsWith("video/");
+}
+
+async function downloadVaultFile(id){
+ try{
+  const files=await MeemaVault.getFiles();
+  const file=files.find(item=>item.id===id);
+  if(!file)throw Error("File not found.");
+  const blob=await MeemaVault.openFile(id);
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=file.name||"MEEMAISION-private-file";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  document.getElementById("vaultMessage").textContent="File restored. Check your Downloads folder. You can move it to Pictures or Movies.";
+ }catch(error){alert("Could not save file: "+error.message)}
+}
+
+async function downloadCurrentVaultFile(){
+ const file=vaultViewerFiles[vaultViewerIndex];
+ if(file)await downloadVaultFile(file.id);
+}
+
 async function previewVaultFile(id){
  try{
-  vaultViewerFiles=await MeemaVault.getFiles();
-  vaultViewerIndex=vaultViewerFiles.findIndex(f=>f.id===id);
+  const all=await MeemaVault.getFiles();
+  vaultViewerFiles=all.filter(file=>kindMatches(file,vaultGalleryType));
+  vaultViewerIndex=vaultViewerFiles.findIndex(file=>file.id===id);
   if(vaultViewerIndex<0)throw Error("File not found.");
   await showVaultViewer();
  }catch(error){alert("Could not open file: "+error.message)}
@@ -475,10 +564,14 @@ async function showVaultViewer(){
  const container=document.getElementById("vaultPreviewContent");
  if(vaultPreviewURL){URL.revokeObjectURL(vaultPreviewURL);vaultPreviewURL=null}
  const blob=await MeemaVault.openFile(file.id);
- vaultPreviewURL=URL.createObjectURL(blob);container.innerHTML="";
+ vaultPreviewURL=URL.createObjectURL(blob);
+ container.innerHTML="";
  let media;
- if(file.type.startsWith("video/")){media=document.createElement("video");media.controls=true;media.playsInline=true;media.autoplay=true}
- else{media=document.createElement("img");media.alt=file.name}
+ if(file.type.startsWith("video/")){
+  media=document.createElement("video");media.controls=true;media.playsInline=true;
+ }else{
+  media=document.createElement("img");media.alt=file.name;
+ }
  media.src=vaultPreviewURL;container.appendChild(media);
  document.getElementById("vaultPreview").style.display="block";
  document.getElementById("viewerFileName").textContent=file.name;
@@ -486,6 +579,7 @@ async function showVaultViewer(){
  document.getElementById("viewerPrevious").disabled=vaultViewerIndex===0;
  document.getElementById("viewerNext").disabled=vaultViewerIndex===vaultViewerFiles.length-1;
 }
+
 async function previousVaultFile(){if(vaultViewerIndex>0){vaultViewerIndex--;await showVaultViewer()}}
 async function nextVaultFile(){if(vaultViewerIndex<vaultViewerFiles.length-1){vaultViewerIndex++;await showVaultViewer()}}
 
@@ -505,20 +599,25 @@ document.addEventListener("touchstart",e=>{
 document.addEventListener("touchend",e=>{
  if(document.getElementById("vaultPreview").style.display!=="block")return;
  const difference=e.changedTouches[0].screenX-viewerTouchStartX;
- if(Math.abs(difference)>70){if(difference>0)previousVaultFile();else nextVaultFile()}
+ if(Math.abs(difference)>70){
+  if(difference>0)previousVaultFile();else nextVaultFile();
+ }
 },{passive:true});
 
 async function removeVaultFile(id){
- if(!confirm("Permanently delete this private file?"))return;
- try{await MeemaVault.deleteFile(id);document.getElementById("vaultMessage").textContent="File deleted.";await renderVaultFiles()}
- catch(error){alert(error.message)}
+ if(!confirm("Permanently delete this private copy from the vault?"))return;
+ try{
+  await MeemaVault.deleteFile(id);
+  document.getElementById("vaultMessage").textContent="Private copy deleted from vault.";
+  await renderVaultFiles();
+ }catch(error){alert(error.message)}
 }
 
 function lockVault(){
  clearTimeout(meemaVaultIdleTimer);
  closeVaultPreview();
  vaultGalleryURLs.forEach(url=>URL.revokeObjectURL(url));vaultGalleryURLs=[];
- const gallery=document.getElementById("vaultFiles");if(gallery)gallery.innerHTML="";
+ document.getElementById("vaultFiles").innerHTML="";
  MeemaVault.lock();
  document.getElementById("vaultContent").style.display="none";
  document.getElementById("vaultUnlock").style.display="block";
@@ -526,12 +625,12 @@ function lockVault(){
  document.getElementById("vaultMessage").textContent="";
  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
  document.getElementById("calculator").classList.add("active");
- document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
- document.querySelector(".tab").classList.add("active");
+ document.querySelectorAll(".tabs .tab").forEach(t=>t.classList.remove("active"));
+ document.querySelector(".tabs .tab").classList.add("active");
  clearCalc();
 }
 
-/* KEYBOARD: ONLY WORK WHEN CALCULATOR IS ACTIVE */
+/* CALCULATOR KEYBOARD */
 document.addEventListener("keydown",e=>{
  const active=document.activeElement;
  const typing=active&&(active.tagName==="INPUT"||active.tagName==="TEXTAREA"||active.tagName==="SELECT"||active.isContentEditable);
@@ -543,25 +642,26 @@ document.addEventListener("keydown",e=>{
  else if(e.key==="Escape"){clearCalc();e.preventDefault()}
 });
 
-/* APP INSTALLATION */
+/* INSTALLATION */
 let meemaInstallPrompt=null;
 const meemaInstallButton=document.getElementById("installBtn");
 window.addEventListener("beforeinstallprompt",event=>{
- event.preventDefault();meemaInstallPrompt=event;meemaInstallButton.style.display="inline-block";
+ event.preventDefault();meemaInstallPrompt=event;
 });
 window.addEventListener("appinstalled",()=>{
  meemaInstallPrompt=null;meemaInstallButton.textContent="✓ INSTALLED";meemaInstallButton.disabled=true;
 });
 async function installMeemaApp(){
  if(meemaInstallPrompt){
-  meemaInstallPrompt.prompt();const choice=await meemaInstallPrompt.userChoice;
+  meemaInstallPrompt.prompt();
+  const choice=await meemaInstallPrompt.userChoice;
   if(choice.outcome==="accepted"){meemaInstallButton.textContent="✓ INSTALLED";meemaInstallButton.disabled=true}
   meemaInstallPrompt=null;return;
  }
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
- if(isIOS)alert("To install MEEMA CALC on your iPhone:\n\n1. Open this website in Safari.\n2. Tap the Share button.\n3. Select Add to Home Screen.\n4. Tap Add.");
- else if(window.matchMedia("(display-mode: standalone)").matches)alert("MEEMA CALC is already installed!");
- else alert("To install MEEMA CALC:\n\nOpen your browser menu (⋮) and select Install app or Add to Home screen.");
+ if(isIOS)alert("Open this website in Safari, tap Share, choose Add to Home Screen, then tap Add.");
+ else if(window.matchMedia("(display-mode: standalone)").matches)alert("The app is already installed!");
+ else alert("Open your browser menu (⋮) and select Install app or Add to Home screen.");
 }
 
 /* AUTOMATIC VAULT LOCK */
@@ -584,7 +684,7 @@ document.addEventListener("visibilitychange",()=>{
  document.addEventListener(event,resetMeemaVaultTimer,{passive:true});
 });
 
-/* INITIALISE */
+/* START */
 renderHistory();
 if("serviceWorker" in navigator){
  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));

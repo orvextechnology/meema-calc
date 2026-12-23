@@ -137,6 +137,74 @@ const MAX_LOCK_TIME = 300000;
     );
   }
 
+async function deriveRecoveryKey(key, salt) {
+  const material = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(key),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+
+  return crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: PBKDF2_ITERATIONS,
+      hash: "SHA-256"
+    },
+    material,
+    {
+      name: "AES-GCM",
+      length: 256
+    },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function createRecoveryKey() {
+  if (!masterKey || !masterKeyBytes) {
+    throw new Error("Unlock your vault first.");
+  }
+
+  const settings = await getRecord("settings", "main");
+
+  if (settings.recoveryWrappedKey) {
+    throw new Error("A recovery key already exists.");
+  }
+
+  const randomBytes = crypto.getRandomValues(new Uint8Array(32));
+  const recoveryKey = Array.from(randomBytes)
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+
+  try {
+    const key = await deriveRecoveryKey(recoveryKey, salt);
+
+    const encrypted = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv },
+      key,
+      masterKeyBytes
+    );
+
+    await putRecord("settings", {
+      ...settings,
+      recoverySalt: salt,
+      recoveryIV: iv,
+      recoveryWrappedKey: encrypted
+    });
+
+    return recoveryKey;
+  } finally {
+    randomBytes.fill(0);
+  }
+}
+
   async function importMasterKey(bytes) {
     return crypto.subtle.importKey(
       "raw",
@@ -388,6 +456,83 @@ async function unlock(pin) {
     return difference === 0;
   }
 
+async function recoverPIN(recoveryKey, newPIN) {
+  checkPIN(newPIN);
+
+  const settings = await getRecord("settings", "main");
+
+  if (!settings || !settings.recoveryWrappedKey) {
+    throw new Error("No recovery key has been registered.");
+  }
+
+  const cleanKey = String(recoveryKey)
+    .replace(/\s/g, "")
+    .toUpperCase();
+
+  if (!/^[A-F0-9]{64}$/.test(cleanKey)) {
+    throw new Error("Invalid recovery key.");
+  }
+
+  let recoveredBytes;
+
+  try {
+    const recoveryWrappingKey = await deriveRecoveryKey(
+      cleanKey,
+      settings.recoverySalt
+    );
+
+    recoveredBytes = new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          name: "AES-GCM",
+          iv: settings.recoveryIV
+        },
+        recoveryWrappingKey,
+        settings.recoveryWrappedKey
+      )
+    );
+  } catch {
+    throw new Error("Incorrect recovery key.");
+  }
+
+  try {
+    const newSalt = crypto.getRandomValues(new Uint8Array(16));
+    const newIV = crypto.getRandomValues(new Uint8Array(12));
+
+    const newWrappingKey = await derivePINKey(newPIN, newSalt);
+
+    const newWrappedKey = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv: newIV },
+      newWrappingKey,
+      recoveredBytes
+    );
+
+    await putRecord("settings", {
+      ...settings,
+      salt: newSalt,
+      wrapIV: newIV,
+      wrappedKey: newWrappedKey,
+      failedAttempts: 0,
+      lockedUntil: 0,
+      iterations: PBKDF2_ITERATIONS
+    });
+
+    clearMasterKey();
+
+    masterKeyBytes = recoveredBytes;
+    masterKey = await importMasterKey(masterKeyBytes);
+
+    failedAttempts = 0;
+    lockedUntil = 0;
+
+    recoveredBytes = null;
+    return true;
+
+  } finally {
+    if (recoveredBytes) recoveredBytes.fill(0);
+  }
+}
+
   async function changePIN(oldPIN, newPIN) {
     checkPIN(oldPIN);
     checkPIN(newPIN);
@@ -459,6 +604,8 @@ async function unlock(pin) {
   return {
     setup,
     unlock,
+        createRecoveryKey,
+    recoverPIN,
     lock,
     saveFile,
     getFiles,

@@ -1,5 +1,6 @@
 
-const CACHE = "meema-calc-v4";
+const CACHE = "meema-calc-v5";
+
 const FILES = [
   "./",
   "./index.html",
@@ -19,7 +20,7 @@ self.addEventListener("activate", event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key !== CACHE)
+          .filter(key => key.startsWith("meema-calc-") && key !== CACHE)
           .map(key => caches.delete(key))
       )
     )
@@ -34,9 +35,7 @@ self.addEventListener("fetch", event => {
     caches.match(event.request).then(cached => {
       if (cached) return cached;
 
-      return fetch(event.request).then(response => {
-        return response;
-      }).catch(() => {
+      return fetch(event.request).catch(() => {
         if (event.request.mode === "navigate") {
           return caches.match("./index.html");
         }

@@ -254,12 +254,12 @@ function lock() {
       );
 
       await putRecord("settings", {
-        id: "main",
-        salt,
-        wrapIV,
-        wrappedKey,
-        iterations: PBKDF2_ITERATIONS
-      });
+  ...settings,
+  salt: newSalt,
+  wrapIV: newIV,
+  wrappedKey: newWrappedKey,
+  iterations: PBKDF2_ITERATIONS
+});
 
       masterKeyBytes = new Uint8Array(rawBytes);
       masterKey = await importMasterKey(masterKeyBytes);

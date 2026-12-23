@@ -206,18 +206,22 @@ function lock() {
   }
 
   
+
 async function unlock(pin) {
   checkPIN(pin);
-
-  if (Date.now() < lockedUntil) {
-    const seconds = Math.ceil((lockedUntil - Date.now()) / 1000);
-    throw new Error("Too many attempts. Try again in " + seconds + " seconds.");
-  }
 
   const settings = await getRecord("settings", "main");
 
   if (!settings) {
     throw new Error("No vault PIN has been created yet.");
+  }
+
+  const attempts = Number(settings.failedAttempts) || 0;
+  const blockedUntil = Number(settings.lockedUntil) || 0;
+
+  if (Date.now() < blockedUntil) {
+    const seconds = Math.ceil((blockedUntil - Date.now()) / 1000);
+    throw new Error("Too many attempts. Try again in " + seconds + " seconds.");
   }
 
   try {
@@ -232,10 +236,19 @@ async function unlock(pin) {
       settings.wrappedKey
     );
 
+    const newMasterBytes = new Uint8Array(rawBytes);
+    const newMasterKey = await importMasterKey(newMasterBytes);
+
     clearMasterKey();
 
-    masterKeyBytes = new Uint8Array(rawBytes);
-    masterKey = await importMasterKey(masterKeyBytes);
+    masterKeyBytes = newMasterBytes;
+    masterKey = newMasterKey;
+
+    await putRecord("settings", {
+      ...settings,
+      failedAttempts: 0,
+      lockedUntil: 0
+    });
 
     failedAttempts = 0;
     lockedUntil = 0;
@@ -243,20 +256,31 @@ async function unlock(pin) {
     return true;
 
   } catch (error) {
-    failedAttempts++;
+    const newAttempts = attempts + 1;
 
-    if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
-      const delay = Math.min(
-        BASE_LOCK_TIME * Math.pow(2, failedAttempts - MAX_FAILED_ATTEMPTS),
-        MAX_LOCK_TIME
-      );
+    const delay = newAttempts >= MAX_FAILED_ATTEMPTS
+      ? Math.min(
+          BASE_LOCK_TIME * Math.pow(2, newAttempts - MAX_FAILED_ATTEMPTS),
+          MAX_LOCK_TIME
+        )
+      : 0;
 
-      lockedUntil = Date.now() + delay;
-    }
+    const newLockedUntil = delay ? Date.now() + delay : 0;
 
-    throw new Error("Incorrect PIN. Please try again.");
+    await putRecord("settings", {
+      ...settings,
+      failedAttempts: newAttempts,
+      lockedUntil: newLockedUntil
+    });
+
+    throw new Error(
+      delay
+        ? "Too many incorrect PIN attempts. Vault temporarily locked."
+        : "Incorrect PIN. Please try again."
+    );
   }
 }
+
 
 
   async function saveFile(file) {
